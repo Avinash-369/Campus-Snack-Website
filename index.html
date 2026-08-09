@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SnackPass — Campus Canteen Ordering</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#FAFAF6;
+    --paper-dim:#F1EFE7;
+    --ink:#1C2B45;
+    --slate:#5C6B82;
+    --slate-light:#94A0B4;
+    --amber:#E8A33D;
+    --amber-deep:#C97F1E;
+    --line:#DCD6C7;
+    --confirmed:#2E7D50;
+    --confirmed-bg:#E7F3EC;
+    --card-bg:#FFFFFF;
+    --shadow: 0 1px 2px rgba(28,43,69,0.06), 0 4px 16px rgba(28,43,69,0.06);
+    --radius: 10px;
+  }
+
+  *{ box-sizing:border-box; }
+  html{ scroll-behavior:smooth; }
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter', system-ui, sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.display{
+    font-family:'Space Grotesk', system-ui, sans-serif;
+    letter-spacing:-0.01em;
+  }
+  .mono{ font-family:'IBM Plex Mono', monospace; }
+
+  a{ color:inherit; }
+  button{ font-family:inherit; cursor:pointer; }
+  button:focus-visible, [tabindex]:focus-visible, input:focus-visible{
+    outline:2px solid var(--amber-deep);
+    outline-offset:2px;
+  }
+
+  /* ---------- Header ---------- */
+  .site-header{
+    position:sticky; top:0; z-index:30;
+    background:var(--paper);
+    border-bottom:1px solid var(--line);
+    padding:14px 24px;
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .brand{ display:flex; align-items:center; gap:10px; }
+  .brand-mark{
+    width:34px; height:34px; border-radius:8px;
+    background:var(--ink);
+    display:flex; align-items:center; justify-content:center;
+    color:var(--amber);
+    font-family:'Space Grotesk', sans-serif; font-weight:700; font-size:16px;
+  }
+  .brand-text{ line-height:1.1; }
+  .brand-text .name{ font-family:'Space Grotesk', sans-serif; font-weight:700; font-size:18px; }
+  .brand-text .sub{ font-size:11px; color:var(--slate); letter-spacing:0.04em; text-transform:uppercase; }
+
+  .mobile-ticket-toggle{
+    display:none;
+    align-items:center; gap:10px;
+    background:var(--ink); color:var(--paper);
+    border:none; border-radius:999px;
+    padding:9px 16px 9px 12px;
+    font-size:13px; font-weight:600;
+  }
+  .mobile-ticket-toggle .count-badge{
+    background:var(--amber); color:var(--ink);
+    width:20px; height:20px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:11px; font-family:'IBM Plex Mono', monospace; font-weight:600;
+  }
+
+  /* ---------- Layout ---------- */
+  .layout{
+    max-width:1180px; margin:0 auto;
+    padding:28px 24px 80px;
+    display:grid;
+    grid-template-columns: 1fr 340px;
+    gap:32px;
+    align-items:start;
+  }
+
+  .intro{ margin-bottom:22px; }
+  .eyebrow{
+    font-size:12px; font-weight:600; letter-spacing:0.08em; text-transform:uppercase;
+    color:var(--amber-deep); margin-bottom:6px;
+  }
+  .intro h1{ font-size:30px; margin:0 0 6px; }
+  .intro p{ color:var(--slate); margin:0; font-size:14.5px; max-width:52ch; }
+
+  /* ---------- Filter tabs ---------- */
+  .filter-tabs{
+    display:flex; gap:8px; flex-wrap:wrap;
+    margin-bottom:22px;
+    border-bottom:1px solid var(--line);
+    padding-bottom:16px;
+  }
+  .filter-tab{
+    background:var(--card-bg);
+    border:1px solid var(--line);
+    color:var(--slate);
+    padding:8px 16px;
+    border-radius:999px;
+    font-size:13.5px; font-weight:500;
+    transition: all .15s ease;
+  }
+  .filter-tab:hover{ border-color:var(--amber-deep); color:var(--ink); }
+  .filter-tab.active{
+    background:var(--ink); border-color:var(--ink); color:var(--paper);
+  }
+  .filter-tab .tab-count{ opacity:0.6; margin-left:4px; }
+
+  /* ---------- Menu grid ---------- */
+  .menu-grid{
+    display:grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap:16px;
+  }
+  .item-card{
+    background:var(--card-bg);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:16px;
+    display:flex; flex-direction:column; gap:10px;
+    box-shadow:var(--shadow);
+    position:relative;
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .item-card:hover{ transform:translateY(-2px); }
+  .item-top{ display:flex; align-items:flex-start; justify-content:space-between; gap:8px;}
+  .item-icon{
+    width:44px; height:44px; border-radius:9px;
+    background:var(--paper-dim);
+    display:flex; align-items:center; justify-content:center;
+    font-size:22px; flex-shrink:0;
+  }
+  .item-tag{
+    font-size:10.5px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase;
+    color:var(--amber-deep);
+    background:#FBF0DD;
+    padding:3px 8px; border-radius:5px;
+    white-space:nowrap;
+  }
+  .item-tag.veg{ color:var(--confirmed); background:var(--confirmed-bg); }
+  .item-name{ font-weight:600; font-size:15px; margin:0; }
+  .item-desc{ font-size:12.5px; color:var(--slate); margin:0; line-height:1.4; min-height:32px; }
+  .item-bottom{ display:flex; align-items:center; justify-content:space-between; margin-top:auto; padding-top:4px; }
+  .item-price{ font-family:'IBM Plex Mono', monospace; font-weight:600; font-size:15px; }
+
+  .stepper{ display:flex; align-items:center; gap:0; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .stepper button{
+    background:var(--paper-dim); border:none; width:28px; height:28px;
+    font-size:15px; font-weight:600; color:var(--ink);
+  }
+  .stepper button:hover{ background:var(--amber); }
+  .stepper .qty{ width:26px; text-align:center; font-family:'IBM Plex Mono', monospace; font-size:13px; font-weight:600; }
+  .add-btn{
+    background:var(--ink); color:var(--paper);
+    border:none; border-radius:8px;
+    padding:6px 14px; font-size:13px; font-weight:600;
+  }
+  .add-btn:hover{ background:var(--amber-deep); }
+
+  /* ---------- Ticket panel (signature element) ---------- */
+  .ticket-panel{ position:sticky; top:78px; }
+  .ticket{
+    background:var(--card-bg);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    position:relative;
+    overflow:hidden;
+  }
+  .ticket::before{
+    /* serrated top edge like a torn receipt */
+    content:"";
+    display:block;
+    height:10px;
+    background-image: linear-gradient(135deg, var(--paper) 25%, transparent 25%),
+                       linear-gradient(225deg, var(--paper) 25%, transparent 25%);
+    background-size:14px 14px;
+    background-position: 0 0;
+    background-repeat:repeat-x;
+  }
+  .ticket-head{
+    padding:16px 18px 12px;
+    border-bottom:1px dashed var(--line);
+  }
+  .ticket-head .label{ font-size:11px; letter-spacing:0.08em; text-transform:uppercase; color:var(--slate); }
+  .ticket-head h2{ font-size:18px; margin:2px 0 0; }
+  .ticket-items{
+    padding:10px 18px;
+    max-height:320px;
+    overflow-y:auto;
+    display:flex; flex-direction:column; gap:2px;
+  }
+  .ticket-empty{
+    padding:26px 10px; text-align:center; color:var(--slate-light); font-size:13px;
+  }
+  .ticket-line{
+    display:flex; align-items:center; gap:8px;
+    padding:9px 0;
+    border-bottom:1px dotted var(--line);
+    font-size:13px;
+  }
+  .ticket-line:last-child{ border-bottom:none; }
+  .ticket-line .tl-name{ flex:1; font-weight:500; }
+  .ticket-line .tl-qty{ font-family:'IBM Plex Mono', monospace; color:var(--slate); font-size:12px; }
+  .ticket-line .tl-price{ font-family:'IBM Plex Mono', monospace; font-weight:600; width:58px; text-align:right; }
+  .tl-remove{
+    background:none; border:none; color:var(--slate-light);
+    font-size:16px; line-height:1; padding:2px 4px;
+  }
+  .tl-remove:hover{ color:#B14A3C; }
+
+  .ticket-total-row{
+    display:flex; justify-content:space-between; align-items:baseline;
+    padding:14px 18px; border-top:1px dashed var(--line);
+    background:var(--paper-dim);
+  }
+  .ticket-total-row .tt-label{ font-size:12.5px; color:var(--slate); text-transform:uppercase; letter-spacing:0.05em; }
+  .ticket-total-row .tt-amount{ font-family:'IBM Plex Mono', monospace; font-weight:600; font-size:20px; }
+
+  .confirm-btn{
+    display:block; width:calc(100% - 36px); margin:14px 18px 18px;
+    background:var(--ink); color:var(--paper);
+    border:none; border-radius:8px;
+    padding:12px; font-size:14.5px; font-weight:600;
+    transition: background .15s ease;
+  }
+  .confirm-btn:hover:not(:disabled){ background:var(--amber-deep); }
+  .confirm-btn:disabled{ background:var(--slate-light); cursor:not-allowed; }
+
+  /* ---------- Confirmation overlay ---------- */
+  .overlay{
+    position:fixed; inset:0; background:rgba(28,43,69,0.5);
+    display:none; align-items:center; justify-content:center;
+    padding:20px; z-index:100;
+  }
+  .overlay.open{ display:flex; }
+  .stub{
+    background:var(--card-bg);
+    width:100%; max-width:360px;
+    border-radius:var(--radius);
+    box-shadow: 0 20px 50px rgba(28,43,69,0.3);
+    position:relative;
+    padding:28px 26px 26px;
+    text-align:center;
+    animation: rise .25s ease;
+  }
+  @keyframes rise{ from{ transform:translateY(14px); opacity:0;} to{ transform:translateY(0); opacity:1; } }
+  .stub-stamp{
+    display:inline-block;
+    border:2px solid var(--confirmed);
+    color:var(--confirmed);
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700; font-size:11px; letter-spacing:0.1em;
+    text-transform:uppercase;
+    padding:5px 12px; border-radius:5px;
+    transform:rotate(-4deg);
+    margin-bottom:14px;
+  }
+  .stub h3{ margin:0 0 4px; font-size:15px; color:var(--slate); font-weight:500; text-transform:uppercase; letter-spacing:0.06em; }
+  .stub-token{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:34px; font-weight:600; letter-spacing:0.03em;
+    color:var(--ink);
+    margin:6px 0 16px;
+  }
+  .stub-meta{ display:flex; justify-content:space-between; padding:10px 0; border-top:1px dashed var(--line); font-size:12.5px; color:var(--slate); }
+  .stub-meta div{ text-align:left; }
+  .stub-meta span{ display:block; color:var(--ink); font-weight:600; font-family:'IBM Plex Mono', monospace; margin-top:2px; }
+  .stub-note{ font-size:12px; color:var(--slate); margin:16px 0 0; line-height:1.5; }
+  .stub-close{
+    margin-top:20px; width:100%;
+    background:var(--ink); color:var(--paper);
+    border:none; border-radius:8px; padding:11px; font-weight:600; font-size:14px;
+  }
+  .stub-close:hover{ background:var(--amber-deep); }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 880px){
+    .layout{ grid-template-columns:1fr; padding-bottom:120px; }
+    .mobile-ticket-toggle{ display:flex; }
+    .ticket-panel{
+      position:fixed; left:0; right:0; bottom:0; top:auto;
+      z-index:40;
+      transform:translateY(calc(100% - 0px));
+      transition: transform .25s ease;
+      max-height:80vh;
+    }
+    .ticket-panel.expanded{ transform:translateY(0); }
+    .ticket-panel{ padding:0 12px 12px; }
+    .ticket{ max-height:80vh; display:flex; flex-direction:column; border-radius:16px 16px 0 0; }
+    .ticket-items{ flex:1; }
+    .ticket-drag{
+      width:36px; height:4px; background:var(--line); border-radius:99px;
+      margin:8px auto 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:0.001ms !important; transition-duration:0.001ms !important; }
+  }
+
+  .visually-hidden{
+    position:absolute; width:1px; height:1px; overflow:hidden;
+    clip:rect(0,0,0,0); white-space:nowrap;
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="brand">
+    <div class="brand-mark">S</div>
+    <div class="brand-text">
+      <div class="name">SnackPass</div>
+      <div class="sub">Hilltop Campus Canteen</div>
+    </div>
+  </div>
+  <button class="mobile-ticket-toggle" id="mobileToggle" aria-expanded="false">
+    <span class="count-badge" id="mobileCount">0</span>
+    <span id="mobileTotal">View order · ₹0</span>
+  </button>
+</header>
+
+<main class="layout">
+  <section class="menu-section">
+    <div class="intro">
+      <div class="eyebrow">Skip the queue</div>
+      <h1>Order ahead, pick up with a token.</h1>
+      <p>Browse today's menu, build your order, and confirm to get a pickup token — no waiting in line.</p>
+    </div>
+
+    <div class="filter-tabs" id="filterTabs" role="tablist" aria-label="Menu categories"></div>
+
+    <div class="menu-grid" id="menuGrid"></div>
+  </section>
+
+  <aside class="ticket-panel" id="ticketPanel">
+    <div class="ticket-drag" aria-hidden="true"></div>
+    <div class="ticket">
+      <div class="ticket-head">
+        <div class="label">Order Ticket</div>
+        <h2>Your queue slip</h2>
+      </div>
+      <div class="ticket-items" id="ticketItems">
+        <div class="ticket-empty">No items yet — add something from the menu.</div>
+      </div>
+      <div class="ticket-total-row">
+        <span class="tt-label">Total</span>
+        <span class="tt-amount mono" id="ticketTotal">₹0</span>
+      </div>
+      <button class="confirm-btn" id="confirmBtn" disabled>Confirm order</button>
+    </div>
+  </aside>
+</main>
+
+<div class="overlay" id="overlay">
+  <div class="stub" role="dialog" aria-modal="true" aria-labelledby="stubToken">
+    <div class="stub-stamp">Order confirmed</div>
+    <h3>Pickup token</h3>
+    <div class="stub-token mono" id="stubToken">SP-0000</div>
+    <div class="stub-meta">
+      <div>Items<span id="stubItems">0</span></div>
+      <div>Total<span id="stubTotal">₹0</span></div>
+      <div>Time<span id="stubTime">--:--</span></div>
+    </div>
+    <p class="stub-note">Show this token at the counter to collect your order. Keep an eye on the display board — it'll be called shortly.</p>
+    <button class="stub-close" id="stubClose">Start a new order</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- Static menu data ----------
+  const MENU = [
+    { id:'m1', name:'Veg Grilled Sandwich', desc:'Toasted bread, cheese, bell peppers, mint chutney.', price:80, category:'Meals', icon:'🥪', tag:'Veg' },
+    { id:'m2', name:'Chicken Roll', desc:'Spiced chicken, onions, rolled in a paratha.', price:110, category:'Meals', icon:'🌯', tag:'Non-veg' },
+    { id:'m3', name:'Paneer Wrap', desc:'Marinated paneer, mint yoghurt, crisp lettuce.', price:95, category:'Meals', icon:'🌮', tag:'Veg' },
+    { id:'m4', name:'Veg Fried Rice', desc:'Wok-tossed rice, seasonal vegetables, soy glaze.', price:90, category:'Meals', icon:'🍚', tag:'Veg' },
+    { id:'s1', name:'Samosa (2 pcs)', desc:'Crisp pastry, spiced potato filling, tamarind dip.', price:30, category:'Snacks', icon:'🥟', tag:'Veg' },
+    { id:'s2', name:'French Fries', desc:'Salted, crisped to order, served with ketchup.', price:60, category:'Snacks', icon:'🍟', tag:'Veg' },
+    { id:'s3', name:'Chicken Nuggets', desc:'Six pieces, breaded and fried, honey-mustard dip.', price:85, category:'Snacks', icon:'🍗', tag:'Non-veg' },
+    { id:'s4', name:'Masala Maggi', desc:'Two-minute noodles, canteen-style extra masala.', price:45, category:'Snacks', icon:'🍜', tag:'Veg' },
+    { id:'b1', name:'Filter Coffee', desc:'South Indian filter coffee, served hot.', price:25, category:'Beverages', icon:'☕', tag:'Veg' },
+    { id:'b2', name:'Cold Coffee', desc:'Blended with ice cream, topped with chocolate.', price:55, category:'Beverages', icon:'🥤', tag:'Veg' },
+    { id:'b3', name:'Fresh Lime Soda', desc:'Sweet or salted, served chilled.', price:35, category:'Beverages', icon:'🍋', tag:'Veg' },
+    { id:'b4', name:'Masala Chai', desc:'Spiced milk tea, brewed fresh.', price:20, category:'Beverages', icon:'🍵', tag:'Veg' },
+    { id:'d1', name:'Gulab Jamun (2 pcs)', desc:'Warm, syrup-soaked milk dumplings.', price:40, category:'Desserts', icon:'🍮', tag:'Veg' },
+    { id:'d2', name:'Chocolate Brownie', desc:'Fudgy, served warm, walnuts on top.', price:65, category:'Desserts', icon:'🍫', tag:'Veg' },
+    { id:'d3', name:'Fruit Custard', desc:'Chilled custard, seasonal fruit, chopped nuts.', price:50, category:'Desserts', icon:'🍨', tag:'Veg' },
+  ];
+
+  const CATEGORIES = ['All', 'Meals', 'Snacks', 'Beverages', 'Desserts'];
+
+  // ---------- State ----------
+  let activeCategory = 'All';
+  const order = {}; // id -> qty
+
+  // ---------- DOM refs ----------
+  const filterTabsEl = document.getElementById('filterTabs');
+  const menuGridEl = document.getElementById('menuGrid');
+  const ticketItemsEl = document.getElementById('ticketItems');
+  const ticketTotalEl = document.getElementById('ticketTotal');
+  const confirmBtn = document.getElementById('confirmBtn');
+  const mobileToggle = document.getElementById('mobileToggle');
+  const mobileCount = document.getElementById('mobileCount');
+  const mobileTotal = document.getElementById('mobileTotal');
+  const ticketPanel = document.getElementById('ticketPanel');
+  const overlay = document.getElementById('overlay');
+  const stubToken = document.getElementById('stubToken');
+  const stubItems = document.getElementById('stubItems');
+  const stubTotal = document.getElementById('stubTotal');
+  const stubTime = document.getElementById('stubTime');
+  const stubClose = document.getElementById('stubClose');
+
+  function currency(n){ return '₹' + n.toLocaleString('en-IN'); }
+
+  function categoryCount(cat){
+    if(cat === 'All') return MENU.length;
+    return MENU.filter(i => i.category === cat).length;
+  }
+
+  // ---------- Render: filter tabs ----------
+  function renderTabs(){
+    filterTabsEl.innerHTML = '';
+    CATEGORIES.forEach(cat => {
+      const btn = document.createElement('button');
+      btn.className = 'filter-tab' + (cat === activeCategory ? ' active' : '');
+      btn.setAttribute('role','tab');
+      btn.setAttribute('aria-selected', cat === activeCategory ? 'true':'false');
+      btn.innerHTML = cat + ' <span class="tab-count">' + categoryCount(cat) + '</span>';
+      btn.addEventListener('click', () => {
+        activeCategory = cat;
+        renderTabs();
+        renderMenu();
+      });
+      filterTabsEl.appendChild(btn);
+    });
+  }
+
+  // ---------- Render: menu grid ----------
+  function renderMenu(){
+    const items = activeCategory === 'All' ? MENU : MENU.filter(i => i.category === activeCategory);
+    menuGridEl.innerHTML = '';
+    items.forEach(item => {
+      const qty = order[item.id] || 0;
+      const card = document.createElement('article');
+      card.className = 'item-card';
+
+      const tagClass = item.tag === 'Veg' ? 'item-tag veg' : 'item-tag';
+
+      card.innerHTML =
+        '<div class="item-top">' +
+          '<div class="item-icon" aria-hidden="true">' + item.icon + '</div>' +
+          '<span class="' + tagClass + '">' + item.tag + '</span>' +
+        '</div>' +
+        '<h3 class="item-name">' + item.name + '</h3>' +
+        '<p class="item-desc">' + item.desc + '</p>' +
+        '<div class="item-bottom">' +
+          '<span class="item-price mono">' + currency(item.price) + '</span>' +
+          '<div class="qty-slot"></div>' +
+        '</div>';
+
+      const qtySlot = card.querySelector('.qty-slot');
+      qtySlot.appendChild(buildQtyControl(item.id, qty));
+
+      menuGridEl.appendChild(card);
+    });
+  }
+
+  function buildQtyControl(id, qty){
+    if(qty === 0){
+      const btn = document.createElement('button');
+      btn.className = 'add-btn';
+      btn.textContent = 'Add';
+      btn.setAttribute('aria-label', 'Add ' + menuById(id).name + ' to order');
+      btn.addEventListener('click', () => { setQty(id, 1); });
+      return btn;
+    }
+    const wrap = document.createElement('div');
+    wrap.className = 'stepper';
+    const minus = document.createElement('button');
+    minus.textContent = '−';
+    minus.setAttribute('aria-label', 'Remove one ' + menuById(id).name);
+    minus.addEventListener('click', () => setQty(id, qty - 1));
+    const qtySpan = document.createElement('span');
+    qtySpan.className = 'qty mono';
+    qtySpan.textContent = qty;
+    const plus = document.createElement('button');
+    plus.textContent = '+';
+    plus.setAttribute('aria-label', 'Add one more ' + menuById(id).name);
+    plus.addEventListener('click', () => setQty(id, qty + 1));
+    wrap.appendChild(minus); wrap.appendChild(qtySpan); wrap.appendChild(plus);
+    return wrap;
+  }
+
+  function menuById(id){ return MENU.find(i => i.id === id); }
+
+  function setQty(id, qty){
+    if(qty <= 0){ delete order[id]; }
+    else { order[id] = qty; }
+    renderMenu();
+    renderTicket();
+  }
+
+  // ---------- Render: ticket ----------
+  function orderEntries(){
+    return Object.keys(order).map(id => ({ item: menuById(id), qty: order[id] }));
+  }
+
+  function orderTotal(){
+    return orderEntries().reduce((sum, e) => sum + e.item.price * e.qty, 0);
+  }
+
+  function orderItemCount(){
+    return orderEntries().reduce((sum, e) => sum + e.qty, 0);
+  }
+
+  function renderTicket(){
+    const entries = orderEntries();
+    ticketItemsEl.innerHTML = '';
+
+    if(entries.length === 0){
+      ticketItemsEl.innerHTML = '<div class="ticket-empty">No items yet — add something from the menu.</div>';
+      confirmBtn.disabled = true;
+    } else {
+      entries.forEach(e => {
+        const line = document.createElement('div');
+        line.className = 'ticket-line';
+        line.innerHTML =
+          '<span class="tl-name">' + e.item.name + '</span>' +
+          '<span class="tl-qty">×' + e.qty + '</span>' +
+          '<span class="tl-price mono">' + currency(e.item.price * e.qty) + '</span>';
+        const removeBtn = document.createElement('button');
+        removeBtn.className = 'tl-remove';
+        removeBtn.innerHTML = '&times;';
+        removeBtn.setAttribute('aria-label', 'Remove ' + e.item.name + ' from order');
+        removeBtn.addEventListener('click', () => setQty(e.item.id, 0));
+        line.appendChild(removeBtn);
+        ticketItemsEl.appendChild(line);
+      });
+      confirmBtn.disabled = false;
+    }
+
+    const total = orderTotal();
+    ticketTotalEl.textContent = currency(total);
+    mobileCount.textContent = orderItemCount();
+    mobileTotal.textContent = 'View order · ' + currency(total);
+  }
+
+  // ---------- Confirm order ----------
+  function generateToken(){
+    const num = Math.floor(1000 + Math.random() * 9000);
+    return 'SP-' + num;
+  }
+
+  confirmBtn.addEventListener('click', () => {
+    if(orderItemCount() === 0) return;
+    const token = generateToken();
+    const total = orderTotal();
+    const count = orderItemCount();
+    const now = new Date();
+    const timeStr = now.toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' });
+
+    stubToken.textContent = token;
+    stubItems.textContent = count;
+    stubTotal.textContent = currency(total);
+    stubTime.textContent = timeStr;
+
+    overlay.classList.add('open');
+
+    // reset order
+    Object.keys(order).forEach(id => delete order[id]);
+    renderMenu();
+    renderTicket();
+    ticketPanel.classList.remove('expanded');
+    mobileToggle.setAttribute('aria-expanded', 'false');
+  });
+
+  stubClose.addEventListener('click', () => {
+    overlay.classList.remove('open');
+  });
+  overlay.addEventListener('click', (e) => {
+    if(e.target === overlay) overlay.classList.remove('open');
+  });
+  document.addEventListener('keydown', (e) => {
+    if(e.key === 'Escape' && overlay.classList.contains('open')) overlay.classList.remove('open');
+  });
+
+  // ---------- Mobile ticket toggle ----------
+  mobileToggle.addEventListener('click', () => {
+    const isOpen = ticketPanel.classList.toggle('expanded');
+    mobileToggle.setAttribute('aria-expanded', String(isOpen));
+  });
+
+  // ---------- Init ----------
+  renderTabs();
+  renderMenu();
+  renderTicket();
+})();
+</script>
+</body>
+</html>
